@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Твой 2027 с 100 ТРОП</title>
+<meta name="claude:search" content="Новогодняя 3D-игра-история: стеклянный ёлочный шар с фирменными горизонталями, внутри которого целая планета. Камера пролетает сквозь стекло, зритель управляет бумажным самолётиком над глобусом, собирает огоньки и влетает в маяки 11 стран 2027 года — Армения, Байкал, ЮАР, Япония, Перу, Батуми, Кыргызстан, Камчатка, Норвегия, Марокко, Лаос; в каждом маяке открывается живая фотография страны с глубиной и туры месяца. В финале маршрут светится дугами внутри шара под салют.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Montserrat+Alternates:ital,wght@1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--lime:#aee534;--pink:#ff5fae;--navy:#142435;--mute:rgba(255,255,255,.72);--pad:clamp(16px,3vw,44px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#050b16;color:#fff;font:16px/1.5 Montserrat,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+.script{font-family:"Montserrat Alternates",Montserrat,sans-serif;font-style:italic;font-weight:300;color:var(--lime)}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+input{-webkit-user-select:text;user-select:text}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{background:radial-gradient(80% 70% at 50% 45%,#16294a,#050b16 70%);touch-action:none}
+#fx{pointer-events:none;z-index:2}
+#flash{position:fixed;inset:0;z-index:30;background:#fff;opacity:0;pointer-events:none}
+.layer{position:fixed;inset:0;z-index:10;pointer-events:none;transition:opacity .8s}
+.layer.off{opacity:0}
+.layer.off *{pointer-events:none!important}
+.layer>*{pointer-events:auto}
+.logo{position:absolute;left:var(--pad);top:var(--pad);display:flex;flex-direction:column;line-height:.84;font-weight:900;letter-spacing:-.03em;text-decoration:none;font-size:22px;z-index:20}
+.logo b{color:var(--lime)}.logo span{color:#fff}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid rgba(255,255,255,.25);background:rgba(5,11,22,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;font-weight:600}
+.cta{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px;border:0;border-radius:3px;background:var(--lime);color:#142435;font-weight:800;font-size:16px;text-decoration:none}
+.cta[disabled]{opacity:.55;cursor:progress}
+.ghost{background:none;border:1.5px solid rgba(255,255,255,.45);color:#fff}
+</style>
+<canvas id="gl" aria-label="Трёхмерная сцена: ёлочный шар с планетой внутри"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="flash"></div>
+<a class="logo" href="https://100trop.ru/filter.html" aria-label="100 ТРОП — все туры"><b>100</b><span>ТРОП</span></a>
+
+<style>
+#intro{display:flex;flex-direction:column;justify-content:flex-end;padding:var(--pad);padding-bottom:clamp(40px,9vh,90px)}
+#intro .script{font-size:clamp(20px,2.2vw,28px)}
+#intro h1{margin:6px 0 14px;font-weight:900;font-size:clamp(40px,6.4vw,96px);line-height:.92;letter-spacing:-.035em;max-width:900px}
+#intro h1 em{font-style:normal;color:var(--lime)}
+#intro p{margin:0 0 24px;max-width:560px;color:var(--mute);font-size:clamp(15px,1.25vw,18px)}
+#intro .row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#intro .quiet{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:44px}
+</style>
+<section class="layer" id="intro">
+  <span class="script">31 декабря, 23:59. На ёлке висит шар</span>
+  <h1>Внутри него — <em>твой 2027</em></h1>
+  <p>Загляни в шар, сядь в бумажный самолётик и облети планету: 11 стран, в которые 100 ТРОП везёт в новом году. Влетай в маяки, собирай огоньки и загадывай желания — до полуночи.</p>
+  <div class="row"><button class="cta" id="start" disabled><span id="startTxt">Готовим шар…</span></button><button class="quiet" id="startQuiet" hidden>Без звука</button></div>
+</section>
+
+<style>
+#hud .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:flex-end;align-items:flex-start;gap:10px;padding:var(--pad)}
+#hud .clock{text-align:right;margin-right:4px}
+#hud .clock small{display:block;font-size:11px;color:var(--mute);font-weight:600}
+#hud .clock strong{display:block;font-weight:800;font-size:clamp(22px,2.4vw,32px);font-variant-numeric:tabular-nums;line-height:1}
+.bulbs{position:absolute;left:50%;top:calc(var(--pad) + 4px);transform:translateX(-50%);display:flex;gap:clamp(6px,1.2vw,14px);align-items:flex-start}
+.bulbs::before{content:"";position:absolute;left:-10px;right:-10px;top:3px;height:12px;border-top:1.5px solid rgba(255,255,255,.3);border-radius:50%}
+.bulbs i{position:relative;width:12px;height:16px;border-radius:50% 50% 45% 45%;background:rgba(255,255,255,.18);margin-top:8px;transition:background .4s,box-shadow .4s}
+.bulbs i:nth-child(odd){margin-top:12px}
+.bulbs i.on{background:var(--c);box-shadow:0 0 14px var(--c),0 0 3px #fff}
+.bulbs i::after{content:attr(data-l);position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:9px;font-style:normal;color:rgba(255,255,255,.5);white-space:nowrap;font-weight:600}
+#hud .bottom{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:var(--pad)}
+.hint{font-size:12.5px;color:var(--mute);max-width:260px;line-height:1.4}
+.hint b{color:#fff}
+.compass{position:absolute;left:50%;bottom:calc(var(--pad) + 2px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:24px;background:rgba(5,11,22,.55);border:1px solid rgba(174,229,52,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13.5px;font-weight:700;white-space:nowrap}
+.compass .arr{width:30px;height:30px;border-radius:50%;background:var(--lime);display:grid;place-items:center;color:#142435;font-size:16px;font-weight:900;transition:transform .15s linear}
+.compass small{color:var(--mute);font-weight:600}
+.score{font-size:13px;font-weight:700;color:#ffd166}
+#boost{display:none}
+@media (pointer:coarse){#boost{display:inline-flex;min-height:60px;min-width:60px;border-radius:50%;justify-content:center;font-size:12px;padding:0}.hint{display:none}}
+@media (max-width:720px){.bulbs{top:74px}.bulbs i::after{display:none}.compass{bottom:96px}}
+</style>
+<section class="layer off" id="hud">
+  <div class="bulbs" id="bulbs" aria-label="Страны маршрута"></div>
+  <div class="top">
+    <div class="clock"><small id="clockSub">до Нового года</small><strong id="clock">23:59:48</strong></div>
+    <button class="pill" id="snd" aria-pressed="false">Звук: выкл</button>
+  </div>
+  <div class="compass" id="compass" aria-live="polite"><span class="arr" id="arr">↑</span><span><span id="cName">Ереван</span> <small id="cDist"></small></span></div>
+  <div class="bottom">
+    <div><div class="score" id="score">✦ 0 огоньков</div><div class="hint"><b>Мышь</b> — руль, <b>зажми</b> — ускорение. Или стрелки и пробел. Влетай в лаймовые маяки.</div></div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="pill" id="boost">Газ</button><button class="pill" id="toFinal">Встретить 2027 →</button></div>
+  </div>
+</section>
+
+<style>
+#land{display:grid;grid-template-columns:minmax(0,1fr) min(390px,34vw);align-items:end;gap:clamp(16px,3vw,48px);padding:calc(var(--pad) + 70px) var(--pad) var(--pad)}
+#land .script{font-size:clamp(20px,2.2vw,30px);text-shadow:0 1px 14px rgba(0,0,0,.6)}
+#land h2{margin:4px 0 12px;font-weight:900;font-size:clamp(52px,9vw,140px);line-height:.86;letter-spacing:-.045em;text-shadow:0 8px 60px rgba(0,0,0,.45)}
+#land p{margin:0 0 20px;max-width:560px;font-size:clamp(15px,1.25vw,18px);color:rgba(255,255,255,.9);text-shadow:0 1px 14px rgba(0,0,0,.6)}
+#land .ln{display:block;overflow:hidden}
+#land .ln>*{display:block;transform:translateY(105%);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+#land.show .ln>*{transform:none}
+#land.show .ln:nth-child(2)>*{transition-delay:.1s}#land.show .ln:nth-child(3)>*{transition-delay:.2s}#land.show .ln:nth-child(4)>*{transition-delay:.3s}
+.card{padding:16px;border-radius:12px;background:rgba(6,14,26,.6);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
+.card h3{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--mute)}
+.trs{list-style:none;margin:0;padding:0;max-height:min(40vh,320px);overflow:auto;scrollbar-width:thin}
+.trs li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}
+.trs img{grid-row:1/3;width:46px;height:46px;border-radius:5px;object-fit:cover;display:block}
+.trs .n{font-weight:700;font-size:13.5px;line-height:1.25}
+.trs .m{grid-column:2;font-size:12px;color:var(--mute)}
+.trs .m b{color:var(--lime);font-weight:800}.trs .m em{font-style:normal;color:#ffb057}
+.heart{grid-row:1/3;grid-column:3;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(174,229,52,.65);background:none;color:var(--lime);font-size:18px;line-height:1;transition:transform .25s,background .25s}
+.heart[aria-pressed=true]{background:var(--lime);color:#142435;transform:scale(1.06)}
+.card a{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:700}
+@media (max-width:760px){#land{grid-template-columns:1fr;overflow:auto;align-items:start;padding-top:96px}#land h2{font-size:clamp(46px,15vw,76px)}.trs{max-height:none}}
+</style>
+<section class="layer off" id="land" aria-live="polite">
+  <div>
+    <span class="ln"><span class="script" id="lMonth">Январь 2027</span></span>
+    <span class="ln"><h2 id="lTitle">Армения</h2></span>
+    <span class="ln"><p id="lLine"></p></span>
+    <span class="ln"><span><button class="cta" id="takeoff">Взлететь дальше ✈</button></span></span>
+  </div>
+  <aside class="card"><h3 id="lCard">Тропы месяца — нажми ♥, чтобы загадать</h3><ul class="trs" id="lTours"></ul><a href="https://100trop.ru/filter.html">Все даты и запись на 100trop.ru →</a></aside>
+</section>
+
+<style>
+#fin{display:grid;grid-template-columns:minmax(0,1fr) min(420px,36vw);align-items:end;gap:clamp(16px,3vw,48px);padding:calc(var(--pad) + 70px) var(--pad) var(--pad)}
+#fin .script{font-size:clamp(20px,2.2vw,30px)}
+#fin h2{margin:4px 0 12px;font-weight:900;font-size:clamp(56px,9.5vw,150px);line-height:.85;letter-spacing:-.05em}
+#fin h2 em{font-style:normal;color:var(--lime)}
+#fin p{margin:0;max-width:520px;color:rgba(255,255,255,.88);font-size:clamp(15px,1.25vw,18px)}
+#fin .card{max-height:70vh;display:flex;flex-direction:column}
+#fin .card h3{font-size:20px;color:#fff;font-weight:800}
+#fin .trs{flex:1;max-height:none}
+#fin input{width:100%;min-height:44px;margin:10px 0;padding:8px 12px;border-radius:4px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font:16px Montserrat,sans-serif}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns .cta{min-height:46px;font-size:14px;padding:0 18px}
+.note{font-size:11.5px;color:var(--mute);margin:10px 0 0}
+@media (max-width:760px){#fin{grid-template-columns:1fr;overflow:auto;align-items:start;padding-top:96px}#fin .card{max-height:none}}
+</style>
+<section class="layer off" id="fin" aria-live="polite">
+  <div>
+    <span class="script">00:00 · 1 января 2027</span>
+    <h2>С Новым <em>2027!</em></h2>
+    <p id="finLine">Твой маршрут теперь светится внутри шара. Повесь его на ёлку — и поехали.</p>
+  </div>
+  <aside class="card">
+    <h3 id="fTitle">Твой 2027</h3>
+    <p class="note" id="fSub" style="margin:0 0 6px"></p>
+    <ul class="trs" id="fList"></ul>
+    <input id="fname" placeholder="Твоё имя — подпишем маршрут" aria-label="Твоё имя" autocomplete="given-name">
+    <div class="btns"><button class="cta" id="copy">Скопировать мой 2027</button><a class="cta ghost" href="https://100trop.ru/filter.html">Забронировать</a><button class="cta ghost" id="again">Полетать ещё</button></div>
+    <p class="note" id="note">Даты и цены — из каталога 100trop.ru на декабрь 2026, уточняйте при записи. Фото стран — Pexels, фото туров — 100 ТРОП.</p>
+  </aside>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= ДАННЫЕ ================= */
+const T = [
+ {m:0,n:'Новогодние каникулы в Армении',d:'02–05 января',p:'90 900'},
+ {m:1,n:'Ледяной Байкал: оптима',d:'13–18 февраля',p:'99 900'},
+ {m:2,n:'Южная Африка: ЮАР, Зимбабве, Ботсвана',d:'25 февраля – 05 марта',p:'399 900'},
+ {m:5,n:'Праздничное путешествие в Грузию',d:'05–12 марта',p:'119 900'},
+ {m:3,n:'Цветущая весна в Корее',d:'26 марта – 05 апреля',p:'269 900'},
+ {m:3,n:'Япония — тур на цветение сакуры',d:'05–14 апреля',p:'349 900'},
+ {m:10,n:'Южный Китай, Гонконг, Макао',d:'05–14 апреля',p:'249 900'},
+ {m:6,n:'Горная сказка Таджикистана',d:'16–20 апреля',p:'82 900'},
+ {m:8,n:'Исландия «Огонь и лёд»',d:'27 апреля – 04 мая',p:'319 900'},
+ {m:5,n:'Весна в Грузии',d:'30 апреля – 07 мая',p:'95 900'},
+ {m:4,n:'Перу и водопад Игуасу',d:'15–27 мая',p:'379 900'},
+ {m:3,n:'Китай: города и горы Поднебесной',d:'26 мая – 04 июня',p:'279 900'},
+ {m:5,n:'Горы и море: Батуми',d:'22–27 июня',p:'79 900'},
+ {m:6,n:'Золотое кольцо Алтая',d:'13–18 июля',p:'92 900'},
+ {m:6,n:'Кыргызстан — три горных озера',d:'21–28 июля',p:'97 900'},
+ {m:7,n:'Монголия: там, где поёт ветер',d:'02–10 августа',p:'162 900'},
+ {m:7,n:'Приморье и остров Итуруп',d:'21–28 августа',p:'189 900'},
+ {m:7,n:'Все грани Камчатки',d:'25 августа – 01 сентября',p:'189 900',h:'средней сложности'},
+ {m:9,n:'Азорские острова',d:'05–11 сентября',p:'244 900'},
+ {m:5,n:'Праздник урожая в Грузии',d:'10–17 сентября',p:'112 900'},
+ {m:8,n:'Норвегия: Лофотены и Берген',d:'12–22 сентября',p:'384 900'},
+ {m:10,n:'Юньнань: до снежных вершин Шангри-Ла',d:'20–29 сентября',p:'229 900'},
+ {m:6,n:'Узбекистан: история, культура и шопинг',d:'28 сентября – 05 октября',p:'97 900'},
+ {m:9,n:'Марокко — между Африкой и Европой',d:'11–19 октября',p:'179 900'},
+ {m:9,n:'Ликийская тропа: горы, море, история',d:'14–22 октября',p:'99 900'},
+ {m:10,n:'Лаос и Камбоджа',d:'20 ноября – 01 декабря',p:'289 900'}
+];
+T.forEach((t,i) => t.img = `img/t${String(i).padStart(2,'0')}.jpg`);
+/* маяки: m в турах — индекс ближайшего маяка */
+const D = [
+ {k:'jan',mo:'Январь',t:'Армения',ll:[40.18,44.51],img:'ph/jan.jpg',c:'#ffb347',fx:'snow',line:'Ереван встречает год под Араратом: гирлянды на площади Республики, двуглавая гора над крышами и долма вместо оливье.'},
+ {k:'feb',mo:'Февраль',t:'Байкал',ll:[53.2,107.3],img:'ph/feb.jpg',c:'#8fd3ff',fx:'snow',line:'Скала Шаманка, лёд толщиной в метр и закат, который красит хребты в розовый. Главный снег этого года.'},
+ {k:'mar',mo:'Март',t:'ЮАР',ll:[-33.96,18.4],img:'ph/mar.jpg',c:'#ffd166',fx:'dust',line:'Столовая гора в облаках над Кейптауном, водопад Виктория и слоны Ботсваны.'},
+ {k:'apr',mo:'Апрель',t:'Япония и Корея',ll:[35.36,138.73],img:'ph/apr.jpg',c:'#ff9ec9',fx:'petal',line:'Фудзи в облачной шляпе и сакура, которая цветёт всего неделю. По соседству — весенняя Корея и горы Поднебесной.'},
+ {k:'may',mo:'Май',t:'Перу',ll:[-13.87,-71.3],img:'ph/may.jpg',c:'#ff7a5c',fx:'dust',line:'Радужная гора на высоте пяти километров, Мачу-Пикчу и водопад Игуасу. За 13 дней — половина учебника географии.'},
+ {k:'jun',mo:'Июнь',t:'Грузия',ll:[41.64,41.63],img:'ph/jun.jpg',c:'#ff8f6b',fx:'fly',line:'Закат над Батуми, горы Аджарии и тёплое море. А весной и осенью — Тбилиси, Кахетия и праздник урожая.'},
+ {k:'jul',mo:'Июль',t:'Центральная Азия',ll:[42.5,76.0],img:'ph/jul.jpg',c:'#7dffb0',fx:'fly',line:'Зелёные долины Кыргызстана и Алтая, кони, юрты и бирюзовые озёра. Рядом — Таджикистан и Узбекистан.'},
+ {k:'aug',mo:'Август',t:'Камчатка',ll:[53.0,158.65],img:'ph/aug.jpg',c:'#ff6a2a',fx:'ember',line:'Вулкан отражается в озере, по берегам цветёт пушица. А ещё в августе — Монголия и остров Итуруп.'},
+ {k:'sep',mo:'Сентябрь',t:'Север',ll:[68.2,13.6],img:'ph/sep.jpg',c:'#5fffb0',fx:'snow',line:'Северное сияние над Лофотенами, а весной — Исландия, где огонь и лёд живут через дорогу.'},
+ {k:'oct',mo:'Октябрь',t:'Марокко',ll:[35.17,-5.27],img:'ph/oct.jpg',c:'#5aa9ff',fx:'dust',line:'Синий Шефшауэн в горах Риф, мятный чай и барханы. Отсюда рукой подать до Азоров и Ликийской тропы.'},
+ {k:'nov',mo:'Ноябрь',t:'Юго-Восточная Азия',ll:[18.92,102.45],img:'ph/nov.jpg',c:'#d8ff8a',fx:'fly',line:'Карстовые горы Ванвьенга, Меконг и храмы Ангкора. А по соседству — Гонконг и Юньнань.'}
+];
+const ALL = 'https://100trop.ru/filter.html', NB = D.length;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer:coarse)').matches;
+const wishes = new Set(), visited = [];
+let state = 'load', cur = -1, sparks = 0, name = '';
+
+/* ================= ЗВУК ================= */
+let ac = null, out = null, rev = null, soundOn = false, wind = null, box = 0;
+function audio(){ if (ac) return; try {
+  ac = new (window.AudioContext||window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  rev = ac.createConvolver(); const len = ac.sampleRate*2.8, ir = ac.createBuffer(2,len,ac.sampleRate);
+  for (let c=0;c<2;c++){ const d = ir.getChannelData(c); for (let i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len,2.4); }
+  rev.buffer = ir; const wet = ac.createGain(); wet.gain.value = .4; rev.connect(wet).connect(out);
+  const nb = ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate), nd = nb.getChannelData(0); let l = 0; for (let i=0;i<nd.length;i++){ l = (l + .02*(Math.random()*2-1))/1.02; nd[i] = l*3.5; }
+  const src = ac.createBufferSource(); src.buffer = nb; src.loop = true; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
+  wind = ac.createGain(); wind.gain.value = 0; src.connect(lp).connect(wind).connect(out); src.start(); wind._lp = lp;
+} catch(e){ ac = null; } }
+function tone(f, a, d, type='sine', when=0, toRev=true){ if (!ac || !soundOn) return; const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g); g.connect(out); if (toRev) g.connect(rev); o.start(t); o.stop(t+d+.05); }
+const bell = () => [[1,.3,4],[2,.16,3],[2.4,.11,2.4],[3,.1,2],[4.2,.07,1.5],[5.4,.05,1.1]].forEach(([r,a,d]) => tone(98*r,a,d));
+const ding = () => { tone(1568,.07,.5,'triangle'); tone(2093,.05,.6,'sine',.06); };
+const whoosh = () => { if (!ac || !soundOn) return; const t = ac.currentTime; wind.gain.cancelScheduledValues(t); wind.gain.setValueAtTime(wind.gain.value,t); wind.gain.linearRampToValueAtTime(.35,t+.15); wind.gain.linearRampToValueAtTime(.12,t+1.2); };
+const MB = [659.3,784,880,987.8,1174.7,987.8,880,784];
+function musicBox(t){ if (state !== 'intro' && state !== 'final') return; const k = Math.floor(t/.42); if (k !== box){ box = k; const f = MB[k % MB.length]*(state==='final'?1.5:1); tone(f,.05,1.4,'triangle'); if (k % 4 === 0) tone(f/2,.03,1.8,'sine'); } }
+function setSound(on){ soundOn = on; if (on) audio(); if (ac && ac.state === 'suspended') ac.resume().catch(()=>{});
+  $('snd').textContent = 'Звук: ' + (on ? 'вкл' : 'выкл'); $('snd').setAttribute('aria-pressed', on); if (wind && !on) wind.gain.value = 0; }
+$('snd').onclick = () => setSound(!soundOn);
+
+/* ================= 2D: снег, лепестки, искры ================= */
+const fx = $('fx'), fxc = fx.getContext('2d'); let FW = 0, FH = 0, parts = [], pMode = 'snow', pColor = '#fff';
+function sizeFx(){ const d = Math.min(devicePixelRatio||1,2); FW = innerWidth; FH = innerHeight; fx.width = FW*d; fx.height = FH*d; fxc.setTransform(d,0,0,d,0,0);
+  parts = Array.from({length: Math.round(Math.min(220, FW*FH/8000))}, () => ({x:Math.random()*FW, y:Math.random()*FH, z:Math.random(), p:Math.random()*6.28})); }
+function drawFx(dt, t, speed){
+  fxc.clearRect(0,0,FW,FH);
+  for (const s of parts){
+    const z = s.z;
+    if (pMode === 'flight'){ s.y += (120+z*500)*speed*dt; s.x += (s.x-FW/2)*.9*dt*speed; if (s.y > FH+20 || s.x < -20 || s.x > FW+20){ s.x = FW/2 + (Math.random()-.5)*FW*.6; s.y = FH*.2 + Math.random()*FH*.3; }
+      fxc.strokeStyle = `rgba(255,255,255,${.15+z*.45})`; fxc.lineWidth = .6+z*1.6; fxc.beginPath(); fxc.moveTo(s.x,s.y); fxc.lineTo(s.x-(s.x-FW/2)*.02*speed, s.y-(10+z*30)*speed); fxc.stroke(); continue; }
+    if (pMode === 'ember'){ s.y -= (20+z*50)*dt; s.x += Math.sin(t*2+s.p)*20*dt; } else if (pMode === 'petal'){ s.y += (20+z*40)*dt; s.x += (Math.sin(t+s.p)*30 - 20)*dt; s.p += dt; }
+    else if (pMode === 'dust' || pMode === 'fly'){ s.y += Math.sin(t*.7+s.p)*10*dt; s.x += (8+z*14)*dt; } else { s.y += (16+z*48)*dt; s.x += Math.sin(t*.6+s.p)*10*dt*z; }
+    if (s.y > FH+12) s.y = -12; if (s.y < -12) s.y = FH+12; if (s.x > FW+12) s.x = -12; if (s.x < -12) s.x = FW+12;
+    const r = pMode === 'petal' ? 2+z*4 : pMode === 'fly' ? 1+z*2 : .6+z*2.4;
+    fxc.globalAlpha = pMode === 'fly' ? (.4+.6*Math.sin(t*3+s.p*5))*(.4+z*.6) : .25+z*.6; fxc.fillStyle = pColor;
+    fxc.beginPath(); if (pMode === 'petal') fxc.ellipse(s.x,s.y,r,r*.55,s.p,0,7); else fxc.arc(s.x,s.y,r,0,7); fxc.fill();
+  }
+  fxc.globalAlpha = 1;
+}
+const FXC = {snow:'#ffffff',petal:'#ffb3d6',dust:'#ffe2b0',ember:'#ff8a3d',fly:'#e3ff9a'};
+
+/* ================= THREE ================= */
+if (!window.THREE){ $('startTxt').textContent = 'Не удалось загрузить 3D — обнови страницу'; }
+const R = 10, ALT = .55, GLASS = 13.2;
+const renderer = new THREE.WebGLRenderer({canvas:$('gl'), antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1, 1.6));
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x050b16, .006);
+const camera = new THREE.PerspectiveCamera(55, 1, .05, 2000);
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x142435, .9));
+const sun = new THREE.DirectionalLight(0xffffff, .9); sun.position.set(20,30,40); scene.add(sun);
+
+const NOISE = `
+vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return -1.+2.*fract(sin(p)*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*noise(p);p*=2.03;a*=.5;}return s;}`;
+
+/* --- координаты --- */
+function llToV(lat, lon){ const th = (90-lat)*Math.PI/180, ph = (lon+180)/360*Math.PI*2;
+  return new THREE.Vector3(-Math.cos(ph)*Math.sin(th), Math.cos(th), Math.sin(ph)*Math.sin(th)); }
+/* планета повёрнута так, чтобы Уфа смотрела в камеру */
+const UFA = llToV(54.74,55.97);
+const world = new THREE.Group(); scene.add(world);
+world.quaternion.setFromUnitVectors(UFA, new THREE.Vector3(0,.42,.91).normalize());
+const toW = v => v.clone().applyQuaternion(world.quaternion);
+
+/* --- суша: маска на холсте --- */
+const LAND = [
+ [[-168,66],[-140,70],[-95,72],[-80,62],[-60,55],[-55,47],[-70,42],[-80,30],[-81,25],[-97,26],[-97,18],[-88,15],[-83,9],[-78,8],[-90,14],[-105,20],[-117,32],[-124,40],[-125,49],[-135,58],[-152,58],[-165,60]],
+ [[-55,60],[-42,60],[-20,70],[-20,80],[-60,82],[-72,77],[-55,68]],
+ [[-78,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-65,-42],[-68,-55],[-74,-50],[-72,-30],[-70,-18],[-76,-14],[-81,-5],[-79,2]],
+ [[-10,36],[-9,43],[-2,44],[-5,48],[0,50],[5,53],[8,57],[5,61],[15,69],[30,71],[45,68],[60,70],[80,73],[100,77],[120,73],[140,72],[160,70],[180,68],[180,64],[165,60],[162,55],[156,51],[160,58],[142,47],[135,43],[129,35],[122,31],[121,25],[110,20],[108,12],[104,9],[100,13],[98,8],[103,1],[98,4],[92,20],[88,22],[80,15],[77,8],[73,18],[68,24],[58,25],[56,27],[48,30],[52,24],[58,22],[52,13],[44,12],[35,28],[35,33],[30,36],[27,37],[26,40],[23,36],[20,40],[16,38],[12,44],[8,44],[3,43],[-1,37]],
+ [[-17,21],[-12,28],[-6,35],[10,37],[11,33],[20,31],[32,31],[35,28],[43,12],[51,12],[40,-2],[40,-15],[35,-24],[32,-29],[27,-34],[18,-35],[13,-23],[12,-6],[9,4],[-5,5],[-13,8],[-17,14]],
+ [[114,-22],[122,-17],[130,-12],[137,-12],[142,-11],[146,-19],[153,-27],[150,-37],[141,-38],[135,-35],[129,-32],[115,-34]],
+ [[130,31],[135,34],[140,35],[142,40],[141,45],[140,41],[136,36]],[[-5,50],[1,51],[-2,56],[-5,58],[-6,54]],[[44,-25],[50,-15],[49,-12],[44,-17]],
+ [[95,5],[105,-6],[115,-8],[120,-9],[110,-3],[104,1]],[[110,1],[118,7],[119,-1],[115,-4]],[[132,-2],[141,-3],[150,-8],[143,-9]],[[-24,64],[-13,65],[-15,66],[-22,66]],[[166,-46],[174,-41],[178,-38],[172,-34],[168,-44]]
+];
+const maskTex = (() => {
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0,0,W,H);
+  const P = ([lon,lat]) => [(lon+180)/360*W, (90-lat)/180*H];
+  const draw = (blur, a) => { x.save(); x.fillStyle = `rgba(255,255,255,${a})`; x.shadowColor = '#fff'; x.shadowBlur = blur;
+    LAND.forEach(poly => { x.beginPath(); poly.forEach((q,i) => { const [px,py] = P(q); i ? x.lineTo(px,py) : x.moveTo(px,py); }); x.closePath(); x.fill(); }); x.restore(); };
+  draw(60,.35); draw(28,.45); draw(10,.6);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t;
+})();
+
+/* --- планета из горизонталей --- */
+const PU = {uMask:{value:maskTex},uT:{value:0},uSun:{value:new THREE.Vector3(.4,.6,.7).normalize()}};
+const planet = new THREE.Mesh(new THREE.SphereGeometry(R,192,96), new THREE.ShaderMaterial({uniforms:PU, extensions:{derivatives:true},
+  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vW;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader: NOISE + `
+  uniform sampler2D uMask;uniform float uT;uniform vec3 uSun;varying vec2 vUv;varying vec3 vN;varying vec3 vW;
+  float line(float k,float w){float f=max(fwidth(k),1e-4);return 1.-smoothstep(0.,w*f,abs(fract(k)-.5));}
+  void main(){
+    float land=texture2D(uMask,vUv).r;
+    vec2 q=vec2(vUv.x*2.,vUv.y)*8.;
+    float h=land*1.2+fbm(q)*.55*land+fbm(q*2.7+3.)*.18;
+    float isL=smoothstep(.18,.3,land);
+    vec3 ocean=vec3(.05,.10,.19), ground=vec3(.07,.15,.24);
+    vec3 c=mix(ocean,ground,isL);
+    float L=line(h*9.,1.4)*isL;
+    float coast=line(land*1.0+.25,2.2)*0.;
+    c=mix(c,vec3(.69,.9,.21),L*.85);
+    float grid=max(line(vUv.x*36.,1.),line(vUv.y*18.,1.))*(1.-isL)*.18;
+    c+=vec3(.5,.7,1.)*grid*.35;
+    float dotp=(1.-isL)*step(.86,fract(sin(dot(floor(vUv*vec2(720.,360.)),vec2(12.9,78.2)))*43758.5))*.0;
+    vec3 V=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(vN,V),0.),2.5);
+    float lit=.55+.45*max(dot(vN,uSun),0.);
+    c*=lit; c+=vec3(.69,.9,.21)*fr*.35+vec3(.4,.6,1.)*fr*.25;
+    gl_FragColor=vec4(c,1.);}`}));
+world.add(planet);
+/* атмосфера */
+world.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.035,64,32), new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,
+  vertexShader:`varying vec3 vN;varying vec3 vW;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying vec3 vN;varying vec3 vW;void main(){vec3 V=normalize(cameraPosition-vW);float f=pow(1.-abs(dot(vN,V)),3.);gl_FragColor=vec4(vec3(.55,.85,.35)*f*.9,f);}`})));
+
+/* --- маяки --- */
+const imgCache = {};
+const loadImg = src => imgCache[src] || (imgCache[src] = new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; }));
+const beacons = D.map((d,i) => {
+  const n = llToV(d.ll[0], d.ll[1]), g = new THREE.Group();
+  g.position.copy(n.clone().multiplyScalar(R)); g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), n); world.add(g);
+  const col = new THREE.Color(d.c);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.1,.24,6,24,1,true), new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    uniforms:{uC:{value:new THREE.Color('#aee534')},uT:{value:0},uV:{value:0}},
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uC;uniform float uT,uV;varying vec2 vUv;void main(){float a=pow(1.-vUv.y,1.6)*(.55+.45*sin(uT*3.+vUv.y*12.));gl_FragColor=vec4(mix(uC,vec3(1.,.37,.68),uV),a*.6);}`}));
+  beam.position.y = 3; g.add(beam);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.35,.48,48), new THREE.MeshBasicMaterial({color:0xaee534,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+  ring.rotation.x = -Math.PI/2; ring.position.y = .03; g.add(ring);
+  /* фото-открытка над маяком */
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 420; const tex = new THREE.CanvasTexture(cv);
+  const card = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false}));
+  card.scale.set(2.6, 2.6*420/512, 1); card.position.y = 7; g.add(card);
+  const drawCard = (im, done) => { const x = cv.getContext('2d'); x.clearRect(0,0,512,420);
+    x.fillStyle = '#f7f8f3'; x.fillRect(0,0,512,420);
+    if (im){ const pw = 480, ph = 300, s = Math.max(pw/im.width, ph/im.height), sw = pw/s, sh = ph/s; x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,16,16,pw,ph); }
+    x.fillStyle = '#142435'; x.font = '900 46px Montserrat, sans-serif'; x.fillText(d.t.length > 14 ? d.t.split(' ')[0] : d.t, 22, 372);
+    x.font = 'italic 300 28px "Montserrat Alternates", Montserrat, sans-serif'; x.fillStyle = '#5f8f00'; x.fillText(d.mo + ' 2027', 22, 402);
+    if (done){ x.fillStyle = '#ff5fae'; x.beginPath(); x.arc(470,370,26,0,7); x.fill(); x.fillStyle = '#fff'; x.font = '900 30px Montserrat'; x.fillText('✓',457,381); }
+    tex.needsUpdate = true; };
+  return {d, i, n, g, beam, ring, card, drawCard, done:false, img:null};
+});
+
+/* --- огоньки --- */
+const SPN = 140, spPos = [], spAlive = new Float32Array(SPN).fill(1);
+{
+  const geo = new THREE.BufferGeometry(), arr = new Float32Array(SPN*3), ph = new Float32Array(SPN);
+  for (let i=0;i<SPN;i++){ let v; do { v = new THREE.Vector3(Math.random()*2-1, Math.random()*2-1, Math.random()*2-1); } while (v.lengthSq() > 1 || v.lengthSq() < .01);
+    v.normalize(); spPos.push(v); const p = v.clone().multiplyScalar(R+ALT); arr.set([p.x,p.y,p.z], i*3); ph[i] = Math.random()*6.28; }
+  geo.setAttribute('position', new THREE.BufferAttribute(arr,3)); geo.setAttribute('ph', new THREE.BufferAttribute(ph,1)); geo.setAttribute('alive', new THREE.BufferAttribute(spAlive,1));
+  var spMat = new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uPix:{value:renderer.getPixelRatio()}},
+    vertexShader:`attribute float ph,alive;uniform float uT,uPix;varying float vA;varying float vK;void main(){vA=alive;vK=.6+.4*sin(uT*4.+ph*7.);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=alive*uPix*(70.*vK)/max(-mv.z,.1);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying float vA;varying float vK;void main(){vec2 c=gl_PointCoord-.5;float d=length(c);float s=exp(-d*d*28.)+ (1.-smoothstep(0.,.03,abs(c.x)))*(1.-smoothstep(0.,.5,abs(c.y)))*.6+(1.-smoothstep(0.,.03,abs(c.y)))*(1.-smoothstep(0.,.5,abs(c.x)))*.6;gl_FragColor=vec4(mix(vec3(1.,.82,.4),vec3(1.),exp(-d*d*80.)),s*vA*vK);}`});
+  var spPoints = new THREE.Points(geo, spMat); spPoints.frustumCulled = false; world.add(spPoints);
+}
+
+/* --- бумажный самолётик --- */
+const plane = new THREE.Group(); scene.add(plane);
+{
+  const v = [0,0,1.1, -.8,.06,-.55, 0,.02,-.55,  0,0,1.1, 0,.02,-.55, .8,.06,-.55,  0,0,1.1, 0,-.22,-.55, 0,.02,-.55];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v,3)); g.computeVertexNormals();
+  plane.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:0xf6f8f2, roughness:.7, side:THREE.DoubleSide, flatShading:true})));
+  const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute([0,0,1.1,-.8,.06,-.55, 0,0,1.1,.8,.06,-.55, -.8,.06,-.55,.8,.06,-.55],3));
+  plane.add(new THREE.LineSegments(e, new THREE.LineBasicMaterial({color:0xaee534})));
+  plane.scale.setScalar(.42); plane.visible = false;
+}
+/* шлейф */
+const TRN = 70, trail = [], trGeo = new THREE.BufferGeometry(), trArr = new Float32Array(TRN*3), trCol = new Float32Array(TRN*3);
+trGeo.setAttribute('position', new THREE.BufferAttribute(trArr,3)); trGeo.setAttribute('color', new THREE.BufferAttribute(trCol,3));
+const trLine = new THREE.Line(trGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false}));
+trLine.frustumCulled = false; scene.add(trLine);
+
+/* --- ёлочный шар --- */
+const orn = new THREE.Group(); scene.add(orn);
+const paintTex = (() => {
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.strokeStyle = 'rgba(174,229,52,.75)'; x.lineWidth = 3;
+  for (let k=0;k<16;k++){ x.beginPath(); for (let px=0;px<=W;px+=8){ const y = H*.5 + (k-8)*20 + Math.sin(px*.006+k*.7)*26 + Math.sin(px*.017+k)*8; px ? x.lineTo(px,y) : x.moveTo(px,y); } x.stroke(); }
+  x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2;
+  for (let k=0;k<5;k++){ const cx = 200 + k*420, cy = k%2 ? 230 : 800; for (let r=20;r<130;r+=22){ x.beginPath(); x.ellipse(cx,cy,r*1.6,r,k,0,7); x.stroke(); } }
+  x.fillStyle = 'rgba(174,229,52,.95)'; x.font = '900 150px Montserrat, sans-serif'; x.textAlign = 'center';
+  x.fillText('2027', W*.25, H*.5+52); x.fillText('2027', W*.75, H*.5+52);
+  x.font = '900 54px Montserrat, sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('100 ТРОП', W*.25, H*.5+120); x.fillText('100 ТРОП', W*.75, H*.5+120);
+  for (let i=0;i<70;i++){ const sx = Math.random()*W, sy = Math.random()*H; if (Math.abs(sy-H*.5) < 220) continue; x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.arc(sx,sy,2+Math.random()*3,0,7); x.fill(); }
+  return new THREE.CanvasTexture(c);
+})();
+const GU = {uTex:{value:paintTex},uOp:{value:1},uT:{value:0}};
+const glass = new THREE.Mesh(new THREE.SphereGeometry(GLASS,96,48), new THREE.ShaderMaterial({uniforms:GU,transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vW;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform sampler2D uTex;uniform float uOp,uT;varying vec2 vUv;varying vec3 vN;varying vec3 vW;
+  void main(){vec3 V=normalize(cameraPosition-vW);float nv=max(dot(vN,V),0.);float fr=pow(1.-nv,2.2);
+    vec3 L1=normalize(vec3(-.5,.6,.6)),L2=normalize(vec3(.6,-.2,.7));vec3 H1=normalize(L1+V),H2=normalize(L2+V);
+    float sp=pow(max(dot(vN,H1),0.),180.)*1.4+pow(max(dot(vN,H2),0.),60.)*.35;
+    vec4 p=texture2D(uTex,vUv+vec2(uT*.004,0.));
+    vec3 c=vec3(.75,.88,1.)*fr*.55+p.rgb*p.a*.9+vec3(1.)*sp;
+    float a=clamp(fr*.6+p.a*.75+sp+.04,0.,1.);
+    gl_FragColor=vec4(c,a*uOp);}`}));
+orn.add(glass);
+const capMat = new THREE.MeshStandardMaterial({color:0xd9b45a, metalness:.85, roughness:.3, transparent:true});
+const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.6,2.4,40), capMat); cap.position.y = GLASS+.6; orn.add(cap);
+const hook = new THREE.Mesh(new THREE.TorusGeometry(1,.16,12,40), capMat); hook.position.y = GLASS+2.6; orn.add(hook);
+const ribbon = new THREE.Mesh(new THREE.BoxGeometry(.22,60,.05), new THREE.MeshBasicMaterial({color:0xaee534, transparent:true})); ribbon.position.y = GLASS+33; orn.add(ribbon);
+/* огни гирлянды на фоне */
+const bokeh = (() => {
+  const n = 90, geo = new THREE.BufferGeometry(), p = new Float32Array(n*3), c = new Float32Array(n*3), s = new Float32Array(n);
+  const pal = ['#aee534','#ff5fae','#ffd166','#ffffff','#8fd3ff'].map(h => new THREE.Color(h));
+  for (let i=0;i<n;i++){ const a = Math.random()*6.28, r = 60 + Math.random()*120; p.set([Math.cos(a)*r, (Math.random()-.3)*120, -80 - Math.random()*160], i*3); const k = pal[i%5]; c.set([k.r,k.g,k.b], i*3); s[i] = 20 + Math.random()*60; }
+  geo.setAttribute('position', new THREE.BufferAttribute(p,3)); geo.setAttribute('color', new THREE.BufferAttribute(c,3)); geo.setAttribute('sz', new THREE.BufferAttribute(s,1));
+  const m = new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uOp:{value:1},uPix:{value:renderer.getPixelRatio()}},
+    vertexShader:`attribute vec3 color;attribute float sz;uniform float uT,uPix;varying vec3 vC;varying float vK;void main(){vC=color;vK=.6+.4*sin(uT*1.5+position.x);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*uPix*vK*(140./max(-mv.z,1.));gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform float uOp;varying vec3 vC;varying float vK;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.38,d)*.22+smoothstep(.5,.0,d)*.15;gl_FragColor=vec4(vC,a*uOp*vK);}`});
+  const pts = new THREE.Points(geo, m); pts.frustumCulled = false; scene.add(pts); return m;
+})();
+/* звёзды */
+{ const n = 1500, geo = new THREE.BufferGeometry(), p = new Float32Array(n*3);
+  for (let i=0;i<n;i++){ const v = new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize().multiplyScalar(400+Math.random()*300); p.set([v.x,v.y,v.z], i*3); }
+  geo.setAttribute('position', new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({color:0xffffff, size:1.6, sizeAttenuation:false, transparent:true, opacity:.75, fog:false}))); }
+
+/* --- финальные дуги и салют --- */
+const routeG = new THREE.Group(); world.add(routeG);
+const FWN = 3000, fwP = new Float32Array(FWN*3), fwC = new Float32Array(FWN*3), fwV = new Float32Array(FWN*3), fwL = new Float32Array(FWN); let fwI = 0;
+const fwGeo = new THREE.BufferGeometry(); fwGeo.setAttribute('position', new THREE.BufferAttribute(fwP,3)); fwGeo.setAttribute('color', new THREE.BufferAttribute(fwC,3)); fwGeo.setAttribute('life', new THREE.BufferAttribute(fwL,1));
+const fwPts = new THREE.Points(fwGeo, new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uPix:{value:renderer.getPixelRatio()}},
+  vertexShader:`attribute vec3 color;attribute float life;uniform float uPix;varying vec3 vC;varying float vL;void main(){vC=color;vL=life;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uPix*life*90./max(-mv.z,1.);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vC;varying float vL;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC,exp(-d*d*20.)*vL);}`}));
+fwPts.frustumCulled = false; scene.add(fwPts);
+function burst(center, col){ const c = new THREE.Color(col);
+  for (let k=0;k<110;k++){ const i = fwI; fwI = (fwI+1) % FWN; const v = new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize().multiplyScalar(3+Math.random()*4);
+    fwP.set([center.x,center.y,center.z], i*3); fwV.set([v.x,v.y,v.z], i*3); fwC.set([c.r,c.g,c.b], i*3); fwL[i] = 1; } }
+function stepFw(dt){ for (let i=0;i<FWN;i++){ if (fwL[i] <= 0) continue; fwL[i] = Math.max(0, fwL[i]-dt*.55);
+  fwV[i*3] *= .97; fwV[i*3+1] = fwV[i*3+1]*.97 - dt*1.2; fwV[i*3+2] *= .97;
+  fwP[i*3] += fwV[i*3]*dt; fwP[i*3+1] += fwV[i*3+1]*dt; fwP[i*3+2] += fwV[i*3+2]*dt; }
+  fwGeo.attributes.position.needsUpdate = true; fwGeo.attributes.life.needsUpdate = true; fwGeo.attributes.color.needsUpdate = true; }
+
+/* --- сцена-фотография (смена плана) --- */
+const pScene = new THREE.Scene(), pCam = new THREE.PerspectiveCamera(50, 1, .1, 200);
+const PHU = {uTex:{value:null},uT:{value:0},uM:{value:new THREE.Vector2()},uOp:{value:1}};
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(1,1,120,70), new THREE.ShaderMaterial({uniforms:PHU,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;vec3 p=position;float d=pow(1.-uv.y,1.6);p.z+=d*.35-pow(abs(uv.x-.5)*2.,2.)*.08;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform sampler2D uTex;uniform float uOp;varying vec2 vUv;void main(){vec3 c=texture2D(uTex,vUv).rgb;c=mix(c,c*c*(3.-2.*c),.2);float v=1.-smoothstep(.45,1.1,length((vUv-.5)*vec2(1.3,1.)));c*=mix(.45,1.,v);c*=mix(.35,1.,smoothstep(0.,.55,vUv.y));c*=mix(.6,1.,smoothstep(0.,.5,vUv.x));gl_FragColor=vec4(c*uOp,1.);}`}));
+pScene.add(photo);
+const photoTex = {};
+function setPhoto(i){ const d = D[i];
+  return loadImg(d.img).then(im => { if (!im) return; if (!photoTex[i]){ const t = new THREE.Texture(im); t.needsUpdate = true; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; photoTex[i] = t; }
+    PHU.uTex.value = photoTex[i]; const ar = im.width/im.height, h = 20; photo.scale.set(h*ar, h, 9); }); }
+
+/* ================= ПОЛЁТ ================= */
+const F = {pos: UFA.clone(), fwd: null, steer:0, steerT:0, speed:1.9, boost:0, boostHeld:false, assist:null};
+F.fwd = new THREE.Vector3(0,1,0).sub(F.pos.clone().multiplyScalar(F.pos.y)).normalize(); /* на север */
+F.fwd.applyAxisAngle(F.pos, -1.1);
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+function chase(out){ const p = toW(F.pos), f = toW(F.fwd);
+  out.pos = p.clone().multiplyScalar(R+ALT).add(p.clone().multiplyScalar(1.05)).add(f.clone().multiplyScalar(-2.5));
+  out.look = p.clone().multiplyScalar(R+ALT).add(f.clone().multiplyScalar(2.4)).add(p.clone().multiplyScalar(-.1)); out.up = p; return out; }
+function nearestTarget(){ let best = null, bd = 9; beacons.forEach(b => { if (b.done) return; const a = Math.acos(Math.max(-1,Math.min(1,F.pos.dot(b.n)))); if (a < bd){ bd = a; best = b; } }); return best ? {b:best, a:bd} : null; }
+function flyStep(dt){
+  F.steer += (F.steerT - F.steer)*Math.min(1, dt*5);
+  const tgt = nearestTarget();
+  /* мягкий магнит рядом с маяком */
+  let assist = 0;
+  if (tgt && tgt.a < .14){ tmp.copy(tgt.b.n).sub(F.pos.clone().multiplyScalar(F.pos.dot(tgt.b.n))).normalize(); const right = tmp2.copy(F.pos).cross(F.fwd);
+    assist = -Math.atan2(tmp.dot(right), tmp.dot(F.fwd)) * 1.6; }
+  const yaw = (F.steer*1.7 + assist)*dt;
+  F.fwd.applyAxisAngle(F.pos, -yaw);
+  F.boost += ((F.boostHeld ? 1 : 0) - F.boost)*Math.min(1, dt*3);
+  const sp = F.speed*(1 + F.boost*1.3), ang = sp*dt/R, right = tmp2.copy(F.pos).cross(F.fwd).normalize();
+  F.pos.applyAxisAngle(right, ang); F.fwd.applyAxisAngle(right, ang);
+  F.pos.normalize(); F.fwd.sub(F.pos.clone().multiplyScalar(F.fwd.dot(F.pos))).normalize();
+  /* огоньки */
+  for (let i=0;i<SPN;i++){ if (!spAlive[i]) continue; if (F.pos.distanceToSquared(spPos[i]) < .0016){ spAlive[i] = 0; sparks++; $('score').textContent = `✦ ${sparks} ${sparks%10===1&&sparks%100!==11?'огонёк':(sparks%10>=2&&sparks%10<=4&&(sparks%100<10||sparks%100>=20))?'огонька':'огоньков'}`; ding(); spPoints.geometry.attributes.alive.needsUpdate = true; } }
+  /* маяки */
+  if (tgt && tgt.a < .032) land(tgt.b.i);
+  /* компас */
+  if (tgt){ tmp.copy(tgt.b.n).sub(F.pos.clone().multiplyScalar(F.pos.dot(tgt.b.n))).normalize(); const rr = tmp2.copy(F.pos).cross(F.fwd);
+    const ang2 = Math.atan2(-tmp.dot(rr), tmp.dot(F.fwd)); $('arr').style.transform = `rotate(${(ang2*57.3).toFixed(0)}deg)`;
+    $('cName').textContent = tgt.b.d.t; $('cDist').textContent = '· ' + Math.round(tgt.a*6371/100)*100 + ' км'; }
+  /* самолёт */
+  const p = toW(F.pos), f = toW(F.fwd), up = p.clone(), rt = up.clone().cross(f).normalize();
+  plane.position.copy(p.clone().multiplyScalar(R+ALT + Math.sin(performance.now()/600)*.03));
+  const m = new THREE.Matrix4().makeBasis(rt, up, f); plane.quaternion.setFromRotationMatrix(m);
+  plane.rotateZ(F.steer*.6 + assist*.15);
+  trail.unshift(plane.position.clone().add(f.clone().multiplyScalar(-.25))); if (trail.length > TRN) trail.pop();
+}
+function drawTrail(){ for (let i=0;i<TRN;i++){ const p = trail[Math.min(i, trail.length-1)] || plane.position; trArr.set([p.x,p.y,p.z], i*3); const k = Math.max(0, 1 - i/TRN); trCol.set([.68*k,.9*k,.2*k], i*3); }
+  trGeo.attributes.position.needsUpdate = true; trGeo.attributes.color.needsUpdate = true; }
+
+/* ================= КАМЕРА И СОСТОЯНИЯ ================= */
+const camS = {pos:new THREE.Vector3(0,3,48), look:new THREE.Vector3(0,0,0), up:new THREE.Vector3(0,1,0)};
+let tw = null; /* твин камеры */
+function tween(to, ms, ease, done){ tw = {from:{pos:camS.pos.clone(), look:camS.look.clone(), up:camS.up.clone()}, to, t0:performance.now(), ms, ease, done}; }
+const eio = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const mouse = {x:0,y:0,tx:0,ty:0,in:false};
+function layer(id, on){ $(id).classList.toggle('off', !on); }
+function flash(peak, inMs, outMs, mid){ const f = $('flash'); f.style.transition = `opacity ${inMs}ms`; f.style.opacity = peak;
+  setTimeout(() => { mid && mid(); f.style.transition = `opacity ${outMs}ms`; f.style.opacity = 0; }, inMs); }
+const bulbs = $('bulbs'); bulbs.innerHTML = D.map(d => `<i style="--c:${d.c}" data-l="${esc(d.mo.slice(0,3))}"></i>`).join('');
+function clockTxt(){ const k = visited.length; return k >= NB ? '00:00:00' : `23:59:${String(48 + k).padStart(2,'0')}`; }
+
+function startGame(withSound){
+  if (state !== 'intro') return; setSound(!!withSound); state = 'dive'; layer('intro', false);
+  whoosh(); plane.visible = true;
+  const c = chase({});
+  const mid = c.pos.clone().normalize().multiplyScalar(GLASS*1.25).add(new THREE.Vector3(0,4,0));
+  tween({pos:mid, look:new THREE.Vector3(0,0,0), up:new THREE.Vector3(0,1,0)}, reduce ? 10 : 1500, eio, () => {
+    tween({pos:c.pos, look:c.look, up:c.up}, reduce ? 10 : 1700, eio, () => { state = 'fly'; layer('hud', true); pMode = 'flight'; });
+  });
+}
+function land(i){
+  if (state !== 'fly') return; state = 'landing'; cur = i; const b = beacons[i];
+  bell(); setPhoto(i);
+  const p = toW(b.n).multiplyScalar(R);
+  tween({pos:p.clone().add(toW(b.n).multiplyScalar(2.2)).add(toW(F.fwd).multiplyScalar(-1.2)), look:p, up:toW(F.fwd)}, reduce ? 10 : 900, eio);
+  setTimeout(() => flash(1, 260, 700, () => {
+    if (!b.done){ b.done = true; visited.push(i); b.beam.material.uniforms.uV.value = 1; b.ring.material.color.set(0xff5fae); b.drawCard(b.img, true);
+      bulbs.children[i].classList.add('on'); $('clock').textContent = clockTxt(); }
+    state = 'photo'; plane.visible = false; trLine.visible = false;
+    pMode = D[i].fx; pColor = FXC[pMode]; renderLand(i); layer('hud', false); layer('land', true);
+    requestAnimationFrame(() => $('land').classList.add('show'));
+    pCam.position.set(0,0,15); photoT0 = performance.now();
+  }), reduce ? 10 : 650);
+}
+let photoT0 = 0;
+function takeoff(){
+  if (state !== 'photo') return; whoosh(); $('land').classList.remove('show');
+  flash(1, 220, 700, () => {
+    layer('land', false);
+    if (visited.length >= NB){ finale(); return; }
+    state = 'fly'; plane.visible = true; trLine.visible = true; trail.length = 0; layer('hud', true); pMode = 'flight';
+    /* отлетаем немного от маяка */
+    const right = F.pos.clone().cross(F.fwd).normalize(); F.pos.applyAxisAngle(right, .06); F.fwd.applyAxisAngle(right, .06); F.boost = 1;
+    const c = chase({}); camS.pos.copy(c.pos); camS.look.copy(c.look); camS.up.copy(c.up); tw = null;
+  });
+}
+function renderLand(i){ const d = D[i];
+  $('lMonth').textContent = d.mo + ' 2027'; $('lTitle').textContent = d.t; $('lLine').textContent = d.line;
+  const js = T.map((t,j) => t.m === i ? j : -1).filter(j => j >= 0);
+  $('lCard').textContent = (js.length > 1 ? `Тропы рядом: ${js.length}` : 'Тропа месяца') + ' — нажми ♥, чтобы загадать';
+  $('lTours').innerHTML = js.map(row).join(''); bindHearts($('lTours'));
+  $('takeoff').textContent = visited.length >= NB ? 'Встретить полночь ✦' : 'Взлететь дальше ✈';
+}
+function row(j){ const t = T[j]; return `<li><img src="${t.img}" alt=""><span class="n">${esc(t.n)}</span><span class="m">${esc(t.d)} · <b>${esc(t.p)} ₽</b>${t.h ? ` · <em>${esc(t.h)}</em>` : ''}</span><button class="heart" data-j="${j}" aria-pressed="${wishes.has(j)}" aria-label="Загадать: ${esc(t.n)}">♥</button></li>`; }
+function bindHearts(root){ root.querySelectorAll('.heart').forEach(b => b.addEventListener('click', () => {
+  const j = +b.dataset.j; wishes.has(j) ? wishes.delete(j) : wishes.add(j); b.setAttribute('aria-pressed', wishes.has(j)); if (wishes.has(j)) ding();
+  if (state === 'final') renderFin(); })); }
+
+function finale(){
+  state = 'final'; layer('hud', false); plane.visible = false; trLine.visible = false; pMode = 'snow'; pColor = '#fff';
+  $('clock').textContent = '00:00:00';
+  /* дуги маршрута в порядке полёта */
+  while (routeG.children.length) routeG.remove(routeG.children[0]);
+  const pts = [UFA, ...visited.map(i => beacons[i].n)];
+  for (let k=0;k<pts.length-1;k++){ const a = pts[k], b = pts[k+1], arr = [];
+    for (let s=0;s<=40;s++){ const t = s/40, v = new THREE.Vector3().copy(a).lerp(b,t).normalize(); const ang = a.angleTo(b); v.multiplyScalar(R + .2 + Math.sin(Math.PI*t)*ang*3.2); arr.push(v); }
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arr), 80, .07, 8, false), new THREE.MeshBasicMaterial({color: k%2 ? 0xff5fae : 0xaee534, transparent:true, opacity:.95}));
+    tube.geometry.setDrawRange(0,0); tube.userData.t0 = performance.now() + k*350; routeG.add(tube); }
+  const port = innerWidth < innerHeight; tween({pos:port ? new THREE.Vector3(4,-2,62) : new THREE.Vector3(2,-4,50), look:port ? new THREE.Vector3(2,-14,0) : new THREE.Vector3(9,-9,0), up:new THREE.Vector3(0,1,0)}, reduce ? 10 : 3200, eio);
+  GU.uOp.value = 0; finT0 = performance.now(); renderFin(); setTimeout(() => layer('fin', true), reduce ? 0 : 1600); bell();
+}
+let finT0 = 0;
+function renderFin(){ const list = [...wishes].sort((a,b) => a-b);
+  $('fTitle').textContent = list.length ? (name ? `${name}, твой 2027` : 'Твой 2027') : `Ты облетел ${visited.length} из ${NB}`;
+  $('fSub').textContent = list.length ? `${list.length} ${list.length===1?'желание':list.length<5?'желания':'желаний'} на год · ✦ ${sparks} огоньков` : 'Желаний пока нет — отметь ♥ тропы, которые зовут.';
+  $('fList').innerHTML = (list.length ? list : T.map((_,j) => j)).map(row).join(''); bindHearts($('fList')); }
+$('fname').addEventListener('input', e => { name = e.target.value.trim().slice(0,40); renderFin(); });
+$('copy').onclick = async () => { const list = [...wishes].sort((a,b)=>a-b).map(j => `— ${T[j].n}, ${T[j].d}`).join('\n') || '— пока выбираю';
+  const txt = `${name ? name + ': м' : 'М'}ой 2027 с 100 ТРОП (облетел ${visited.length} из ${NB} стран, собрал ${sparks} огоньков)\n${list}\n${ALL}`;
+  try { await navigator.clipboard.writeText(txt); $('note').textContent = 'Скопировано — отправь тому, с кем полетишь.'; } catch(e){ $('note').textContent = txt; } };
+$('again').onclick = () => { layer('fin', false); state = 'fly'; plane.visible = true; trLine.visible = true; trail.length = 0; layer('hud', true); pMode = 'flight';
+  GU.uOp.value = 0; const c = chase({}); tween({pos:c.pos, look:c.look, up:c.up}, reduce ? 10 : 2200, eio); };
+$('takeoff').onclick = takeoff;
+$('toFinal').onclick = () => { if (state === 'fly') finale(); };
+$('start').onclick = () => startGame(true);
+$('startQuiet').onclick = () => startGame(false);
+
+/* ================= ВВОД ================= */
+let kbd = false;
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') kbd = false; mouse.tx = e.clientX/innerWidth*2-1; mouse.ty = e.clientY/innerHeight*2-1;
+  if (state === 'fly' && (e.pointerType === 'mouse' || touchSteer)) F.steerT = Math.max(-1, Math.min(1, mouse.tx*1.5)); });
+let touchSteer = false;
+$('gl').addEventListener('pointerdown', e => { if (state !== 'fly') return; if (e.pointerType === 'mouse'){ F.boostHeld = true; whoosh(); } else { touchSteer = true; F.steerT = Math.max(-1, Math.min(1, (e.clientX/innerWidth*2-1)*1.5)); } });
+addEventListener('pointerup', () => { F.boostHeld = false; if (touchSteer){ touchSteer = false; F.steerT = 0; } });
+$('boost').addEventListener('pointerdown', e => { e.stopPropagation(); F.boostHeld = true; whoosh(); });
+const keys = {};
+addEventListener('keydown', e => { if (e.target.matches('input')) return; keys[e.key] = true; if (['ArrowLeft','ArrowRight','a','d'].includes(e.key)) kbd = true;
+  if (state === 'intro' && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); startGame(soundOn); }
+  else if (state === 'photo' && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); takeoff(); }
+  else if (state === 'fly' && [' ','ArrowUp','w'].includes(e.key)){ e.preventDefault(); if (!F.boostHeld) whoosh(); F.boostHeld = true; } });
+addEventListener('keyup', e => { keys[e.key] = false; if ([' ','ArrowUp','w'].includes(e.key)) F.boostHeld = false; });
+
+/* ================= ЦИКЛ ================= */
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h,false); camera.aspect = pCam.aspect = w/h;
+  camera.fov = w < h ? 70 : 55; pCam.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); pCam.updateProjectionMatrix(); sizeFx(); }
+addEventListener('resize', resize); resize();
+let last = performance.now(), beamK = .32;
+function loop(now){
+  const dt = Math.min(.05,(now-last)/1000); last = now; const t = now/1000;
+  mouse.x += (mouse.tx-mouse.x)*Math.min(1,dt*3); mouse.y += (mouse.ty-mouse.y)*Math.min(1,dt*3);
+  if (state === 'fly'){ if (keys.ArrowLeft || keys.a) F.steerT = -1; else if (keys.ArrowRight || keys.d) F.steerT = 1; else if (kbd) F.steerT = 0;
+    flyStep(dt); const c = chase({}); const k = Math.min(1, dt*4); camS.pos.lerp(c.pos, k); camS.look.lerp(c.look, Math.min(1,dt*6)); camS.up.lerp(c.up, k).normalize();
+    if (wind && soundOn) wind.gain.value += ((.06 + F.boost*.18) - wind.gain.value)*Math.min(1,dt*2); }
+  else if (wind) wind.gain.value *= .95;
+  if (tw){ const k = Math.min(1,(now-tw.t0)/tw.ms), e = tw.ease(k);
+    camS.pos.copy(tw.from.pos).lerp(tw.to.pos, e); camS.look.copy(tw.from.look).lerp(tw.to.look, e); camS.up.copy(tw.from.up).lerp(tw.to.up, e).normalize();
+    if (k >= 1){ const d = tw.done; tw = null; d && d(); } }
+  /* шар: качается, стекло тает, когда мы внутри */
+  if (state === 'intro' || state === 'load'){ orn.rotation.z = Math.sin(t*.8)*.04 + mouse.x*.05; orn.rotation.x = mouse.y*.04;
+    const port = innerWidth < innerHeight; camS.pos.set(mouse.x*6 + (port?0:-12), 3 - mouse.y*3 + (port?-6:-2), port?58:46); camS.look.set(port?0:-21, port?-11:-2, 0); }
+  const dist = camS.pos.length();
+  if (state !== 'final') GU.uOp.value = Math.max(0, Math.min(1, (dist - GLASS*.98)/(GLASS*.35)));
+  else GU.uOp.value = Math.min(1, (now - finT0)/2600);
+  capMat.opacity = ribbon.material.opacity = GU.uOp.value; cap.visible = hook.visible = ribbon.visible = GU.uOp.value > .02;
+  GU.uT.value = t; PU.uT.value = t; spMat.uniforms.uT.value = t; bokeh.uniforms.uT.value = t;
+  const near = state === 'fly' || state === 'landing'; beamK += ((near ? 1 : .32) - beamK)*Math.min(1, dt*2);
+  beacons.forEach(b => { b.beam.material.uniforms.uT.value = t + b.i; const s = 1 + .25*Math.sin(t*3 + b.i); b.ring.scale.set(s,s,s); b.beam.scale.y = beamK; b.beam.position.y = 3*beamK; b.card.visible = beamK > .7; b.card.material.opacity = Math.min(1,(beamK-.7)/.3); b.card.position.y = 7 + Math.sin(t*1.2 + b.i)*.2; });
+  /* финал: рисуем дуги и салют */
+  if (state === 'final'){ routeG.children.forEach(m => { const k = Math.max(0, Math.min(1, (now - m.userData.t0)/900)); m.geometry.setDrawRange(0, Math.floor(k*m.geometry.index.count)); });
+    if (Math.random() < dt*2.2 && !reduce){ const v = new THREE.Vector3(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize().multiplyScalar(R*(1.15+Math.random()*.5)); burst(v, ['#aee534','#ff5fae','#ffd166','#ffffff','#8fd3ff'][Math.random()*5|0]); } }
+  stepFw(dt);
+  camera.position.copy(camS.pos); camera.up.copy(camS.up); camera.lookAt(camS.look);
+  if (state === 'fly') drawTrail();
+  if (state === 'photo'){ const k = (now - photoT0)/1000; pCam.position.set(mouse.x*1.2, -mouse.y*.7, 15 - Math.min(3, k*.25)); pCam.lookAt(mouse.x*.3, -mouse.y*.2, 0); renderer.render(pScene, pCam); }
+  else renderer.render(scene, camera);
+  drawFx(reduce ? dt*.3 : dt, t, state === 'fly' ? (1 + F.boost*1.6) : 1);
+  musicBox(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ================= ЗАГРУЗКА ================= */
+const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('900 46px Montserrat'), document.fonts.load('italic 300 28px "Montserrat Alternates"')]), new Promise(r => setTimeout(r, 2500))]).catch(()=>{}) : Promise.resolve();
+let loaded = 0;
+fonts.then(() => Promise.all(beacons.map(b => loadImg(b.d.img).then(im => { b.img = im; b.drawCard(im, false); loaded++; $('startTxt').textContent = `Готовим шар… ${loaded} из ${NB}`; }))))
+  .then(() => { state = 'intro'; $('start').disabled = false; $('startQuiet').hidden = false; $('startTxt').textContent = 'Заглянуть внутрь'; });
+window.__dbg = {land: i => { if (state !== 'fly') return; const b = beacons[i]; F.pos.copy(b.n); land(i); }, finale: () => finale(), state: () => state};
+}
+</script>
+</body>
+</html>
